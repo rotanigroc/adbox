@@ -1,0 +1,5 @@
+backups/
+.DS_Store
+__pycache__/
+# Your own settings (copy of adbox.env.example)
+adbox.env

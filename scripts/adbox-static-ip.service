@@ -1,0 +1,10 @@
+[Unit]
+Description=adbox: fixed IPv4 next to DHCP, then reconcile addresses in config
+Wants=network-online.target
+After=network-online.target snap.tailscale.tailscaled.service snap.adguard-home.adguard-home.service
+
+[Service]
+Type=oneshot
+# Reconcile runs even when the static-IP step fails; the unit fails if either does.
+ExecStart=/bin/sh -c 'rc=0; /bin/sh /root/adbox/adbox-static-ip.sh || rc=1; /bin/sh /root/adbox/adbox-reconcile.sh || rc=1; exit $$rc'
+SyslogIdentifier=adbox-static-ip

@@ -1,0 +1,9 @@
+[Unit]
+Description=adbox: check the fixed IPv4 2 min after boot and hourly
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

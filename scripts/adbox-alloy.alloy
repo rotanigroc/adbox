@@ -1,0 +1,123 @@
+// adbox log shipper: Grafana Alloy in Docker (adbox repo scripts/adbox-alloy.alloy, installed by provision.sh at
+// /var/snap/docker/common/alloy/config.alloy; the container is created and kept running by adbox-reconcile.sh).
+// Ships the systemd journal and AdGuard's query log to Loki on the monitoring host over Tailscale.
+// LOKI_URL, BOX (red or yellow) and BOX_HOST (hostname) come from the container's env file, written by adbox-reconcile.sh.
+
+loki.write "default" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+  external_labels = { box = sys.env("BOX"), host = sys.env("BOX_HOST") }
+}
+
+// Journal: everything except debug, unit label from the systemd unit (kernel lines get unit=kernel).
+loki.relabel "journal" {
+  forward_to = []
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  rule {
+    source_labels = ["__journal__transport", "unit"]
+    regex         = "kernel;"
+    target_label  = "unit"
+    replacement   = "kernel"
+  }
+  rule {
+    source_labels = ["__journal_syslog_identifier", "unit"]
+    regex         = "(.+);"
+    target_label  = "unit"
+    replacement   = "$1"
+  }
+  // ssh logins get session-<n>.scope: one value, not one per login
+  rule {
+    source_labels = ["unit"]
+    regex         = "session-[0-9]+\\.scope"
+    target_label  = "unit"
+    replacement   = "session.scope"
+  }
+  // each docker run gets snap.docker.docker-<uuid>.scope
+  rule {
+    source_labels = ["unit"]
+    regex         = "snap\\.docker\\.docker-.*\\.scope"
+    target_label  = "unit"
+    replacement   = "snap.docker.container.scope"
+  }
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "journal" {
+  path          = "/run/log/journal"
+  max_age       = "12h"
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { job = "adbox-journal" }
+  forward_to    = [loki.process.journal.receiver]
+}
+
+loki.process "journal" {
+  stage.drop {
+    source = "level"
+    value  = "debug"
+  }
+  // Kernel audit: keep AppArmor decisions, drop the BPF/SYSCALL/PROCTITLE records every container start writes.
+  stage.match {
+    selector = "{unit=\"audit\"} !~ \"apparmor=\""
+    action   = "drop"
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// AdGuard query log: one JSON object per line. Drop the base64 DNS answer; label only blocked=true|false.
+local.file_match "querylog" {
+  path_targets = [{ "__path__" = "/var/snap/adguard-home/current/data/querylog.json", job = "adguard-querylog" }]
+}
+
+loki.source.file "querylog" {
+  targets    = local.file_match.querylog.targets
+  forward_to = [loki.process.querylog.receiver]
+}
+
+loki.process "querylog" {
+  stage.json {
+    expressions = { ts = "T", filtered = "Result.IsFiltered" }
+  }
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+  stage.template {
+    source   = "blocked"
+    template = "{{ if eq .filtered \"true\" }}true{{ else }}false{{ end }}"
+  }
+  stage.labels {
+    values = { blocked = "" }
+  }
+  stage.replace {
+    expression = "(,\"Answer\":\"[^\"]*\")"
+    replace    = ""
+  }
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// Unblock page actions (pause, resume, ask, approve, refusals): one JSON line each, written by the app to its state dir.
+local.file_match "unblock" {
+  path_targets = [{ "__path__" = "/var/log/adbox-unblock/unblock.log", job = "adbox-unblock" }]
+}
+
+loki.source.file "unblock" {
+  targets    = local.file_match.unblock.targets
+  forward_to = [loki.process.unblock.receiver]
+}
+
+loki.process "unblock" {
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.default.receiver]
+}

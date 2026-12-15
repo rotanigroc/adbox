@@ -1,0 +1,99 @@
+! adbox: AdGuard Home custom filtering rules
+! Paste into Filters > Custom filtering rules on box A (adguardhome-sync copies it to box B).
+! Every rule blocks the domain and all its subdomains.
+!
+! Sources for "unreliable": Wikipedia's Reliable sources/Perennial sources list,
+! entries rated "deprecated" or "generally unreliable" (checked from memory, Dec 2026).
+! To allow one site back, delete its line, or add an exception such as @@||example.com^
+
+! ============================================================
+! Fox (from OS-CONFIGURATION.md)
+! ============================================================
+||foxnews.com^
+||fncstatic.com^
+||foxbusiness.com^
+||foxweather.com^
+||foxnation.com^
+
+! ============================================================
+! iCloud Private Relay (from OS-CONFIGURATION.md)
+! iPhones then ask the user to turn Private Relay off on this network.
+! ============================================================
+||mask.icloud.com^
+||mask-h2.icloud.com^
+
+! ============================================================
+! US right-wing TV, news and opinion outlets
+! ============================================================
+||newsmax.com^
+||newsmaxtv.com^
+||oann.com^
+||breitbart.com^
+||dailywire.com^
+||dailycaller.com^
+||thefederalist.com^
+||theblaze.com^
+||thegatewaypundit.com^
+||theepochtimes.com^
+||ntd.com^
+||washingtonexaminer.com^
+||washingtontimes.com^
+||nationalreview.com^
+||townhall.com^
+||redstate.com^
+||hotair.com^
+||pjmedia.com^
+||twitchy.com^
+||freebeacon.com^
+||dailysignal.com^
+||westernjournal.com^
+||bizpacreview.com^
+||thepostmillennial.com^
+||justthenews.com^
+||thenationalpulse.com^
+||newsbusters.org^
+||cnsnews.com^
+||americanthinker.com^
+||frontpagemag.com^
+||wnd.com^
+||thenewamerican.com^
+||lifesitenews.com^
+||warroom.org^
+||100percentfedup.com^
+
+! ============================================================
+! Conspiracy and misinformation sites
+! ============================================================
+||infowars.com^
+||naturalnews.com^
+||zerohedge.com^
+||globalresearch.ca^
+||activistpost.com^
+||veteranstoday.com^
+||vdare.com^
+||unz.com^
+||amren.com^
+
+! ============================================================
+! Other outlets rated deprecated or generally unreliable (any leaning)
+! ============================================================
+! US tabloids
+||nypost.com^
+||nationalenquirer.com^
+! Left-leaning sites with the same rating
+||occupydemocrats.com^
+||palmerreport.com^
+||bipartisanreport.com^
+||dailykos.com^
+||alternet.org^
+||mintpressnews.com^
+||thegrayzone.com^
+! UK tabloids
+||dailymail.co.uk^
+||thesun.co.uk^
+! State-run foreign media
+||rt.com^
+||sputnikglobe.com^
+||sputniknews.com^
+||presstv.ir^
+||globaltimes.cn^
